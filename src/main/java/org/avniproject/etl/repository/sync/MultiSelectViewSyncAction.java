@@ -6,6 +6,7 @@ import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.avniproject.etl.domain.metadata.ColumnMetadata;
 import org.avniproject.etl.repository.ReportingViewRepository;
 import org.avniproject.etl.repository.sql.SqlFile;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +68,7 @@ public class MultiSelectViewSyncAction {
 
         try {
             String sql = SqlFile.readFile(MULTISELECT_VIEW_SQL);
-            ST template = new ST(sql);
+            ST template = SqlTemplate.of(sql);
 
             // Set schema and table names, ensuring view name stays within PostgreSQL limit
             template.add("schema_name", schemaName);

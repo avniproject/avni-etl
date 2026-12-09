@@ -20,8 +20,8 @@ public class MediaSearchQueryBuilder {
     private static final Logger logger = Logger.getLogger(MediaSearchQueryBuilder.class);
 
     public MediaSearchQueryBuilder() {
-        this.searchTemplate = new ST(searchSqlTemplate);
-        this.countTemplate = new ST(countSqlTemplate);
+        this.searchTemplate = SqlTemplate.of(searchSqlTemplate);
+        this.countTemplate = SqlTemplate.of(countSqlTemplate);
         addDefaultParameters();
     }
 

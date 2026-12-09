@@ -10,6 +10,7 @@ import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.avniproject.etl.dto.TableMetadataST;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.stringtemplate.v4.ST;
 
 import java.util.HashMap;
@@ -121,7 +122,7 @@ public class ReportingViewRepository implements ReportingViewMetaData {
     }
 
     private List<String> getAddressColumnNames(OrganisationIdentity organisationIdentity) {
-        ST st = new ST(addressLevelTypeNamesFile);
+        ST st = SqlTemplate.of(addressLevelTypeNamesFile);
         st.add(SCHEMA_PARAM_NAME, organisationIdentity.getSchemaName());
         st.add(DB_USER, organisationIdentity.getDbUser());
         String query = st.render();
@@ -173,7 +174,7 @@ public class ReportingViewRepository implements ReportingViewMetaData {
 
     private void createViewAndGrantPermission(ViewConfig config, String schemaName, List<String> users, List<String> addressColumns, OrganisationIdentity organisationIdentity, SchemaMetadata schemaMetadata) {
         List<TableMetadataST> tableMetadata = filterTableMetadata(schemaMetadata, config.getMetadataTypes());
-        ST st = new ST(config.getSqlTemplateFile());
+        ST st = SqlTemplate.of(config.getSqlTemplateFile());
         st.add(SCHEMA_PARAM_NAME, schemaName);
         st.add(VIEW_PARAM_NAME, config.getViewName());
         st.add(ADDRESS_COLUMNS_PARAM_NAME, addressColumns);
@@ -205,7 +206,7 @@ public class ReportingViewRepository implements ReportingViewMetaData {
     }
 
     public void grantPermissionToView(String schemaName, String viewName, String userName) {
-        ST st = new ST(grantViewFile);
+        ST st = SqlTemplate.of(grantViewFile);
         st.add(SCHEMA_PARAM_NAME, schemaName);
         st.add(VIEW_PARAM_NAME, viewName);
         st.add(USER_PARAM_NAME, userName);

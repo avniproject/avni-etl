@@ -26,7 +26,7 @@ class MediaV3TemplateSqlTest {
     }
 
     private String renderTemplate(String syncConcept1ColName, String syncConcept2ColName) {
-        ST template = new ST(templateContent)
+        ST template = SqlTemplate.of(templateContent)
                 .add("schemaName", "test_schema")
                 .add("tableName", "media")
                 .add("conceptColumnName", "Photo")
@@ -128,7 +128,7 @@ class MediaV3TemplateSqlTest {
 
     @Test
     void shouldRenderRepeatableIndex() {
-        ST template = new ST(templateContent)
+        ST template = SqlTemplate.of(templateContent)
                 .add("schemaName", "test_schema")
                 .add("tableName", "media")
                 .add("conceptColumnName", "Photo")
@@ -149,7 +149,7 @@ class MediaV3TemplateSqlTest {
 
     @Test
     void shouldHaveMiddleNameWhenFlagSet() {
-        ST template = new ST(templateContent)
+        ST template = SqlTemplate.of(templateContent)
                 .add("schemaName", "test_schema")
                 .add("tableName", "media")
                 .add("conceptColumnName", "Photo")

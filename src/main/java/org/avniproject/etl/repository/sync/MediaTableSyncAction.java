@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.stringtemplate.v4.ST;
 
 import java.text.SimpleDateFormat;
@@ -119,7 +120,7 @@ public class MediaTableSyncAction implements EntitySyncAction {
         // Dump template content for debugging
         logger.info("Template content:\n" + sqlTemplate);
 
-        ST template = new ST(sqlTemplate)
+        ST template = SqlTemplate.of(sqlTemplate)
                 .add("schemaName", OrgIdentityContextHolder.getDbSchema())
                 .add("tableName", mediaTableMetadata.getName())
                 .add("conceptColumnName", conceptColumnName)
@@ -170,7 +171,7 @@ public class MediaTableSyncAction implements EntitySyncAction {
 
     private void deleteDuplicateRows(Date lastSyncTime) {
         String schema = OrgIdentityContextHolder.getDbSchema();
-        String sql = new ST(deleteDuplicateMediaSql)
+        String sql = SqlTemplate.of(deleteDuplicateMediaSql)
                 .add("schemaName", schema)
                 .render();
         HashMap<String, Object> params = new HashMap<>();

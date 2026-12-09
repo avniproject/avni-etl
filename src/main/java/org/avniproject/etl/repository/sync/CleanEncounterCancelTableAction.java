@@ -5,10 +5,10 @@ import org.avniproject.etl.domain.OrgIdentityContextHolder;
 import org.avniproject.etl.domain.metadata.SchemaMetadata;
 import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.avniproject.etl.repository.sql.SqlFile;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.stringtemplate.v4.ST;
 
 import java.util.Arrays;
 import java.util.Date;
@@ -38,7 +38,7 @@ public class CleanEncounterCancelTableAction implements EntitySyncAction {
         String schema = OrgIdentityContextHolder.getDbSchema();
         String encounterCancelTableName = tableMetadata.getName();
         String primaryTableName = getPrimaryTableName(tableMetadata, currentSchemaMetadata);
-        String sql = new ST(deleteUncancelledEncountersSqlTemplate)
+        String sql = SqlTemplate.of(deleteUncancelledEncountersSqlTemplate)
                 .add("schemaName", schema)
                 .add("encounterCancelTableName", encounterCancelTableName)
                 .add("primaryTableName", primaryTableName)

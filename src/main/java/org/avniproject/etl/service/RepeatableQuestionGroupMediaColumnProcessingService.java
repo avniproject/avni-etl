@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.stringtemplate.v4.ST;
 
 import com.amazonaws.util.StringUtils;
@@ -83,7 +84,7 @@ public class RepeatableQuestionGroupMediaColumnProcessingService {
         try {
             // Use the mediaRepeatableGroup SQL template
             String sqlTemplate = readSqlFile(MEDIA_REPEATABLE_GROUP_SQL_TEMPLATE);
-            ST template = new ST(sqlTemplate);
+            ST template = SqlTemplate.of(sqlTemplate);
 
             // Set all required parameters according to the SQL template
             // Basic schema and table information

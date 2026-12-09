@@ -7,6 +7,7 @@ import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.stringtemplate.v4.ST;
 
 import java.text.SimpleDateFormat;
@@ -36,7 +37,7 @@ public class AttendanceRecordTableSyncAction implements EntitySyncAction {
         if (this.doesntSupport(tableMetadata)) {
             return;
         }
-        ST template = new ST(sql)
+        ST template = SqlTemplate.of(sql)
                 .add("schemaName", OrgIdentityContextHolder.getDbSchema())
                 .add("tableName", tableMetadata.getName())
                 .add("startTime", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").format(lastSyncTime))

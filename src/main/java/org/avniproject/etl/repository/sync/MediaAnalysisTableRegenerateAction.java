@@ -10,11 +10,11 @@ import org.avniproject.etl.dto.MediaAnalysisVO;
 import org.avniproject.etl.dto.MediaCompactDTO;
 import org.avniproject.etl.repository.MediaTableRepository;
 import org.avniproject.etl.repository.sql.SqlFile;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.avniproject.etl.service.MediaAnalysisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.stringtemplate.v4.ST;
 
 import java.util.List;
 import java.util.Map;
@@ -85,7 +85,7 @@ public class MediaAnalysisTableRegenerateAction {
     private void truncateMediaAnalysisTable(TableMetadata tableMetadata) {
         String schema = OrgIdentityContextHolder.getDbSchema();
         String mediaAnalysisTable = tableMetadata.getName();
-        String sql = new ST(TRUNCATE_MEDIA_ANALYSIS_TABLE_SQL)
+        String sql = SqlTemplate.of(TRUNCATE_MEDIA_ANALYSIS_TABLE_SQL)
                 .add(SCHEMA_NAME, schema)
                 .add(MEDIA_ANALYSIS_TABLE, mediaAnalysisTable)
                 .render();
@@ -121,7 +121,7 @@ public class MediaAnalysisTableRegenerateAction {
     private void generateMediaAnalysisTableEntries(TableMetadata tableMetadata, List<MediaAnalysisVO> mediaAnalysisVOS) {
         String schema = OrgIdentityContextHolder.getDbSchema();
         String mediaAnalysisTable = tableMetadata.getName();
-        String sql = new ST(generateMediaAnalysisTableTemplate)
+        String sql = SqlTemplate.of(generateMediaAnalysisTableTemplate)
                 .add(SCHEMA_NAME, schema)
                 .add(MEDIA_ANALYSIS_TABLE, mediaAnalysisTable)
                 .render();

@@ -5,10 +5,10 @@ import org.avniproject.etl.domain.OrgIdentityContextHolder;
 import org.avniproject.etl.domain.metadata.SchemaMetadata;
 import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.avniproject.etl.repository.sql.SqlFile;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.stringtemplate.v4.ST;
 
 import java.util.Date;
 import java.util.Optional;
@@ -36,7 +36,7 @@ public class CleanEnrolmentExitTableAction implements EntitySyncAction {
         String schema = OrgIdentityContextHolder.getDbSchema();
         String exitTableName = tableMetadata.getName();
         String primaryTableName = getPrimaryTableName(tableMetadata, currentSchemaMetadata);
-        String sql = new ST(deleteInvalidExitsSqlTemplate)
+        String sql = SqlTemplate.of(deleteInvalidExitsSqlTemplate)
                 .add("schemaName", schema)
                 .add("exitTableName", exitTableName)
                 .add("primaryTableName", primaryTableName)

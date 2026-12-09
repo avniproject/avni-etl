@@ -7,6 +7,7 @@ import org.avniproject.etl.domain.metadata.TableMetadata;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.avniproject.etl.repository.sql.SqlTemplate;
 import org.stringtemplate.v4.ST;
 
 import java.text.SimpleDateFormat;
@@ -46,7 +47,7 @@ public class SyncTelemetryTableSyncAction implements EntitySyncAction {
 
     private void syncNewerRows(TableMetadata syncTelemetryTableMetadata, Date lastSyncTime, Date dataSyncBoundaryTime) {
 
-        ST template = new ST(syncTelemetrySql)
+        ST template = SqlTemplate.of(syncTelemetrySql)
                 .add("schemaName", OrgIdentityContextHolder.getDbSchema())
                 .add("tableName", syncTelemetryTableMetadata.getName())
                 .add("startTime", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS").format(lastSyncTime))
