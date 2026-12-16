@@ -29,6 +29,7 @@ public class SchemaMigrationService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Organisation migrate(Organisation organisation) {
         OrganisationIdentity organisationIdentity = organisation.getOrganisationIdentity();
+        findFeedLogin(organisationIdentity);
         ensureSchemaExists(organisationIdentity);
 
         log.info(String.format("Migrating schema for organisation: %s", organisationIdentity));
@@ -46,6 +47,12 @@ public class SchemaMigrationService {
         return organisation;
     }
     
+    private void findFeedLogin(OrganisationIdentity organisationIdentity) {
+        String feedLogin = organisationIdentity.getFeedLogin();
+        organisationIdentity.setHasFeedLogin(organisationRepository.databaseLoginExists(feedLogin));
+        log.info(String.format("Feed login %s %s", feedLogin, organisationIdentity.hasFeedLogin() ? "found" : "not found"));
+    }
+
     private void ensureSchemaExists(OrganisationIdentity organisationIdentity) {
         organisationRepository.createDBUser(organisationIdentity.getDbUser(), "password");
         List<String> dbUsers = organisationIdentity.getUsersWithSchemaAccess();

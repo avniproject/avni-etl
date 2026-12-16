@@ -19,6 +19,7 @@ public class OrganisationIdentity {
     private final String mediaDirectory;
     private List<String> orgGroupOrgDbUsers = new ArrayList<>();
     private Date startTime;
+    private boolean hasFeedLogin;
 
     private OrganisationIdentity(String dbUser, String schemaName, String schemaUser, String mediaDirectory) {
         this.dbUser = dbUser;
@@ -88,5 +89,20 @@ public class OrganisationIdentity {
 
     public boolean isPartOfGroup() {
         return this.orgGroupOrgDbUsers.size() > 1;
+    }
+
+    /**
+     * The read-only database login the data feed uses for this schema. It exists only for organisations that have a feed.
+     */
+    public String getFeedLogin() {
+        return schemaName + "_feed";
+    }
+
+    public boolean hasFeedLogin() {
+        return hasFeedLogin;
+    }
+
+    public void setHasFeedLogin(boolean hasFeedLogin) {
+        this.hasFeedLogin = hasFeedLogin;
     }
 }

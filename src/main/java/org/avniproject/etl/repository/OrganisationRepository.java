@@ -53,6 +53,10 @@ public class OrganisationRepository {
         jdbcTemplate.queryForMap("select create_implementation_schema(?, ?)", schemaName, dbUser);
     }
 
+    public boolean databaseLoginExists(String name) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("select exists (select 1 from pg_roles where rolname = ?)", Boolean.class, name));
+    }
+
     public OrganisationIdentity getOrganisationByUser(User user) {
         List<String> organisationUUIDs = jdbcTemplate.query("select o.uuid from users \n" +
                 "    join organisation o on users.organisation_id = o.id\n" +

@@ -1,6 +1,7 @@
 package org.avniproject.etl.domain.metadata.diff;
 
 import org.avniproject.etl.domain.OrgIdentityContextHolder;
+import org.avniproject.etl.domain.OrganisationIdentity;
 import org.avniproject.etl.domain.metadata.Column;
 
 import java.util.ArrayList;
@@ -33,14 +34,29 @@ public class CreateTable implements Diff {
                 .append(END_STATEMENT)
                 .append(NEWLINE);
 
-        List<String> groupDbUsers = OrgIdentityContextHolder.getOrganisationIdentity().getUsersWithSchemaAccess();
+        OrganisationIdentity organisationIdentity = OrgIdentityContextHolder.getOrganisationIdentity();
+        List<String> groupDbUsers = organisationIdentity.getUsersWithSchemaAccess();
         List<StringBuilder> tablePermissions = groupDbUsers.stream()
                 .map(user -> grantPermissions(OrgIdentityContextHolder.getDbSchema(), user))
                 .collect(Collectors.toList());
 
         sql.append(String.join("", tablePermissions));
+        if (organisationIdentity.hasFeedLogin()) {
+            sql.append(grantSelectOnTable(organisationIdentity.getFeedLogin()));
+        }
 
         return sql.toString();
+    }
+
+    private StringBuilder grantSelectOnTable(String login) {
+        return new StringBuilder().append("grant select on ")
+            .append(getTableName())
+            .append(" to ")
+            .append(QUOTE)
+            .append(login)
+            .append(QUOTE)
+            .append(END_STATEMENT)
+            .append(NEWLINE);
     }
 
     private StringBuilder grantPermissions(String dbSchema, String user) {
