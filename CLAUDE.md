@@ -56,6 +56,17 @@ For each organization, the ETL runs these phases in order:
 
 **Schema Diff**: Removed form fields → column renamed with `_old` suffix (preserves data). PostgreSQL identifier limit is 63 chars; ETL truncates column names and tracks originals in `ColumnMetadata.original_column_name`. The diff classes live in `domain/metadata`.
 
+### Data Feed
+
+A data feed is a separate application ([avni-data-feed](https://github.com/avniproject/avni-data-feed), still being built) that copies one org's reporting tables into a database the org owns, with direct personal details removed. It reads this service's output on its own timer and tracks its own progress, so it uses neither `scheduled_job_run` nor `entity_sync_status`. README.md § Data feed has the full description.
+
+- An org has a feed when the Postgres role `<schema_name>_feed` exists. `SchemaMigrationService.migrate` looks it up once per org per run and stores the answer on `OrganisationIdentity.hasFeedLogin()`.
+- With a feed login, `CreateTable` adds `grant select` on the new table, and `SchemaMetadataRepository.getNewSchemaMetadata()` indexes `last_modified_date_time` on each table that has it. Without one, the SQL is unchanged.
+- The login is read-only. Do not add it to `getUsersWithSchemaAccess()`, which grants all privileges.
+- Do not mark `last_modified_date_time` as indexed in `CommonColumns`. That would index it for every org.
+- The feed finds changed rows by `last_modified_date_time`. A sync step that updates rows without moving it (approval status, renamed answers, renamed parent locations) reaches the feed only through its nightly full copy.
+- Tables and views created outside `CreateTable` (post-ETL scripts, reporting, multi-select and attendance views) get no grant for the feed login.
+
 ### Database Layout
 
 - **`public` schema** — Source tables (`individual`, `program_enrolment`, `encounter`, `program_encounter`, `form`, `concept`, etc.), metadata tables (`table_metadata`, `column_metadata`, `index_metadata`), sync tracking (`entity_sync_status`), and Quartz tables (`quartz_triggers`, `quartz_job_details`).
