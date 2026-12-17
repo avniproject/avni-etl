@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 
 import static java.lang.String.format;
 import static org.avniproject.etl.repository.JdbcContextWrapper.runInOrgContext;
+import static org.avniproject.etl.repository.rowMappers.tableMappers.CommonColumns.LastModifiedDateTimeColumn;
 import static org.avniproject.etl.repository.sql.SqlFile.readSqlFile;
 
 @Repository
@@ -55,7 +56,19 @@ public class SchemaMetadataRepository {
 
         tables.addAll(getRepeatableQuestionGroupTables());
         //tables.addAll(getChecklistTables());
+        if (OrgIdentityContextHolder.getOrganisationIdentity().hasFeedLogin()) {
+            indexLastModifiedDateTime(tables);
+        }
         return new SchemaMetadata(tables);
+    }
+
+    /**
+     * The data feed looks up recent changes by this column. It is not marked as indexed in CommonColumns, because that would index it for every organisation.
+     */
+    private void indexLastModifiedDateTime(List<TableMetadata> tables) {
+        tables.stream()
+                .filter(table -> table.hasColumn(LastModifiedDateTimeColumn.getName()))
+                .forEach(table -> table.addIndexMetadata(LastModifiedDateTimeColumn));
     }
 
     private TableMetadata getAddressTable() {
