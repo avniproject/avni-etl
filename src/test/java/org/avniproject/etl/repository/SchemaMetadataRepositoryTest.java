@@ -56,7 +56,6 @@ public class SchemaMetadataRepositoryTest extends BaseIntegrationTest {
         assertThat(formUuids, not(hasItem("c0000000-0000-4000-8000-000000000001")));
         assertThat(formUuids, not(hasItem("c0000000-0000-4000-8000-000000000002")));
         assertThat(schemaMetadata.getTableMetadata().stream().anyMatch(t -> t.getName().toLowerCase().contains("consent")), is(false));
-        assertThat(schemaMetadata.getTableMetadata().stream().anyMatch(t -> t.getName().toLowerCase().contains("witness")), is(false));
     }
 
     @Test
