@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 public class SchemaMetadataRepositoryTest extends BaseIntegrationTest {
 
@@ -62,7 +64,12 @@ public class SchemaMetadataRepositoryTest extends BaseIntegrationTest {
     @Sql(scripts = {"/test-data-teardown.sql"}, executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
     public void shouldStillStopTheRunForAFormTypeItDoesNotKnow() {
         // Pins the loud failure chosen in 1710be0: only the two consent types are skipped, by name.
-        assertThrows(IllegalArgumentException.class, () -> schemaMetadataRepository.getNewSchemaMetadata());
+        // The enum lookup runs inside a JdbcTemplate row mapper, so Spring wraps the IllegalArgumentException.
+        Exception thrown = assertThrows(Exception.class, () -> schemaMetadataRepository.getNewSchemaMetadata());
+        Throwable cause = thrown;
+        while (cause.getCause() != null && !(cause instanceof IllegalArgumentException)) cause = cause.getCause();
+        assertInstanceOf(IllegalArgumentException.class, cause);
+        assertTrue(cause.getMessage().contains("MadeUpFormType"), cause.getMessage());
     }
 
     @Test
