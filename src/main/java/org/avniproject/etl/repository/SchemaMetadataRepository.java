@@ -94,13 +94,25 @@ public class SchemaMetadataRepository {
     }
 
     private List<TableMetadata> getRepeatableQuestionGroupTables() {
+        return getTableMetadataForForm(repeatableQuestionGroupsSql());
+    }
+
+    static String repeatableQuestionGroupsSql() {
         String sqlFormat = readSqlFile("repeatableQG/repeatableQuestionGroups.sql");
-        String sql = format(sqlFormat, PLACEHOLDER_CONCEPT_UUID);
-        return getTableMetadataForForm(sql);
+        return format(sqlFormat, PLACEHOLDER_CONCEPT_UUID, TableMetadata.UNREPORTED_FORM_TYPES_SQL);
     }
 
     private List<TableMetadata> getFormTables() {
-        String sql = format("""
+        String sql = formTablesSql();
+        List<TableMetadata> tables = getTableMetadataForForm(sql);
+        tables.addAll(getPlaceholderSubjectTables());
+        tables.forEach(this::addDecisionConceptColumns);
+        tables.stream().filter(t -> !t.isSubjectTable()).forEach(this::addSyncAttributeColumns);
+        return tables;
+    }
+
+    static String formTablesSql() {
+        return format("""
                     select fm.uuid                                                           form_mapping_uuid,
                            f.uuid                                                                 form_uuid,
                            ost.name                                                               subject_type_name,
@@ -139,14 +151,9 @@ public class SchemaMetadataRepository {
                     where fm.is_voided is false
                      and (p.id is null or op.id is not null) and (et.id is null or oet.id is not null)
                      and not exists (select 1 from jsonb_array_elements(gfe.key_values) kv where kv ->> 'key' = 'repeatable' and kv ->> 'value' = 'true')
-                     and nafe.id is null;
-                """, PLACEHOLDER_CONCEPT_UUID);
-
-        List<TableMetadata> tables = getTableMetadataForForm(sql);
-        tables.addAll(getPlaceholderSubjectTables());
-        tables.forEach(this::addDecisionConceptColumns);
-        tables.stream().filter(t -> !t.isSubjectTable()).forEach(this::addSyncAttributeColumns);
-        return tables;
+                     and nafe.id is null
+                     and f.form_type not in %s;
+                """, PLACEHOLDER_CONCEPT_UUID, TableMetadata.UNREPORTED_FORM_TYPES_SQL);
     }
 
     /**

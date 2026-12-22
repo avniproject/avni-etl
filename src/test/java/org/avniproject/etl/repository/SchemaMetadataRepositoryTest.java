@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class SchemaMetadataRepositoryTest extends BaseIntegrationTest {
 
@@ -36,6 +37,32 @@ public class SchemaMetadataRepositoryTest extends BaseIntegrationTest {
         // 16 base tables + 5 attendance/calendar passthrough tables (calendar, calendar_date_marker,
         // attendance_type, session, attendance_record)
         assertThat(schemaMetadata.getTableMetadata().size(), is(21));
+    }
+
+    @Test
+    @Sql({"/test-data-teardown.sql", "/test-data.sql", "/consent-forms.sql"})
+    @Sql(scripts = {"/test-data-teardown.sql"}, executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    public void shouldLeaveConsentFormsOutOfReportingAndBuildEveryOtherTableAsBefore() {
+        // Consent and ConsentWithdrawal forms (each with a repeatable question group) are mapped to a subject type.
+        // Reporting must not stop, must build no table for either form or for their groups, and must build the
+        // same 21 tables as without them.
+        SchemaMetadata schemaMetadata = schemaMetadataRepository.getNewSchemaMetadata();
+
+        assertThat(schemaMetadata.getTableMetadata().size(), is(21));
+        List<String> formUuids = schemaMetadata.getTableMetadata().stream()
+                .map(TableMetadata::getFormUuid).filter(java.util.Objects::nonNull).collect(Collectors.toList());
+        assertThat(formUuids, not(hasItem("c0000000-0000-4000-8000-000000000001")));
+        assertThat(formUuids, not(hasItem("c0000000-0000-4000-8000-000000000002")));
+        assertThat(schemaMetadata.getTableMetadata().stream().anyMatch(t -> t.getName().toLowerCase().contains("consent")), is(false));
+        assertThat(schemaMetadata.getTableMetadata().stream().anyMatch(t -> t.getName().toLowerCase().contains("witness")), is(false));
+    }
+
+    @Test
+    @Sql({"/test-data-teardown.sql", "/test-data.sql", "/unknown-form-type.sql"})
+    @Sql(scripts = {"/test-data-teardown.sql"}, executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    public void shouldStillStopTheRunForAFormTypeItDoesNotKnow() {
+        // Pins the loud failure chosen in 1710be0: only the two consent types are skipped, by name.
+        assertThrows(IllegalArgumentException.class, () -> schemaMetadataRepository.getNewSchemaMetadata());
     }
 
     @Test

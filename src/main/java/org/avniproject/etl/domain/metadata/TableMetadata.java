@@ -325,6 +325,14 @@ public class TableMetadata extends Model {
         return columnMetadataList.stream().filter(columnMetadata -> columnMetadata.getConceptUuid() != null && columnMetadata.getConceptUuid().equals(conceptUuid));
     }
 
+    /**
+     * Form types left out of reporting by name, as a SQL list. Consent and ConsentWithdrawal forms get no
+     * reporting table until Phase 2 of consent. Both form-to-table queries filter on this, so the two types
+     * never reach Type.valueOf / TableType.valueOf. Do not widen this into a skip-any-unknown-type guard:
+     * an unknown form type must still stop the run loudly (see 1710be0, which removed that guard).
+     */
+    public static final String UNREPORTED_FORM_TYPES_SQL = "('Consent', 'ConsentWithdrawal')";
+
     public enum Type {
         Individual,
         Person,

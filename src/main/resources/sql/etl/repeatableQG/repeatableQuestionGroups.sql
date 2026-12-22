@@ -42,3 +42,4 @@ where fm.is_voided is false
   and fe.id is not null
   and gfe_kv.kv ->> 'key' = 'repeatable'
   and gfe_kv.kv ->> 'value' = 'true'
+  and f.form_type not in %s
