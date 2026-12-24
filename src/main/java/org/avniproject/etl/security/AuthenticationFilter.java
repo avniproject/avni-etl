@@ -57,7 +57,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
             User user = authService.authenticate(tokenForAuth);
             if (user == null) {
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
-                logger.info(String.format("%s %s?%s Unauthorized access token: %s", method, requestURI, queryString, tokenForAuth));
+                logger.info(String.format("%s %s?%s Unauthorized, token present: %s", method, requestURI, queryString, StringUtils.hasLength(tokenForAuth)));
                 return;
             }
             UserContextHolder.create(authService.setupUserContext(user));

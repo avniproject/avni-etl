@@ -57,8 +57,9 @@ public abstract class BaseIAMService implements IAMAuthService {
 
     protected DecodedJWT verifyAndDecodeToken(String token) throws SigningKeyNotFoundException {
         Jwk jwk;
+        DecodedJWT unverifiedJwt = null;
         try {
-            DecodedJWT unverifiedJwt = JWT.decode(token);
+            unverifiedJwt = JWT.decode(token);
             JwkProvider provider = new GuavaCachedJwkProvider(new UrlJwkProvider(new URL(getJwkProviderUrl())));
             jwk = provider.get(unverifiedJwt.getKeyId());
         } catch (MalformedURLException e) {
@@ -67,8 +68,11 @@ public abstract class BaseIAMService implements IAMAuthService {
         } catch (SigningKeyNotFoundException signingKeyNotFoundException) {
             throw signingKeyNotFoundException;
         } catch (JwkException e) {
-            logger.error("Could not get public key for key specified in jwt token " + token, e);
+            logger.error(String.format("Could not get public key for key id %s in the token claiming user %s", forLog(unverifiedJwt.getKeyId()), claimedUsername(unverifiedJwt)), e);
             throw new RuntimeException(e);
+        } catch (JWTDecodeException e) {
+            logger.error("Could not decode token: it is not a valid JWT", e);
+            throw e;
         }
 
         try {
@@ -88,10 +92,10 @@ public abstract class BaseIAMService implements IAMAuthService {
             logger.error("Check the settings for public key " + getIssuer(), e);
             throw new RuntimeException(e);
         } catch (JWTDecodeException e) {
-            logger.error("Could not decode token " + token, e);
+            logger.error("Could not decode token claiming user " + claimedUsername(unverifiedJwt), e);
             throw new RuntimeException(e);
         } catch (JWTVerificationException e) {
-            logger.error("Could not verify token " + token, e);
+            logger.error("Could not verify token claiming user " + claimedUsername(unverifiedJwt), e);
             throw new RuntimeException(e);
         }
     }
@@ -109,4 +113,15 @@ public abstract class BaseIAMService implements IAMAuthService {
     protected abstract String getIssuer();
 
     public abstract void logConfiguration();
+
+    private String claimedUsername(DecodedJWT unverifiedJwt) {
+        String username = getValueInToken(unverifiedJwt, getUsernameField());
+        return username == null ? "<no username claim>" : forLog(username);
+    }
+
+    private static String forLog(String unverifiedValue) {
+        if (unverifiedValue == null) return "<none>";
+        String printable = unverifiedValue.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", "?");
+        return printable.length() > 100 ? printable.substring(0, 100) + "..." : printable;
+    }
 }

@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigInteger;
 import java.util.*;
@@ -142,6 +143,7 @@ public class MediaTableRepository {
             .query(query.sql(), query.parameters(), rowMapper), jdbcTemplate);
     }
 
+    @Transactional(readOnly = true)
     public List<ImageData> getImageData(MediaSearchRequest mediaSearchRequest, Page page) {
         return searchInternal(mediaSearchRequest, page, (rs, rowNum) -> mediaTableRepositoryService.setImageData(rs));
     }

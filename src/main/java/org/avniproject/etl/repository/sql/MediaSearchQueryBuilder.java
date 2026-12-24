@@ -3,9 +3,11 @@ package org.avniproject.etl.repository.sql;
 import org.apache.log4j.Logger;
 import org.avniproject.etl.domain.OrgIdentityContextHolder;
 import org.avniproject.etl.dto.*;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.util.CollectionUtils;
 import org.stringtemplate.v4.ST;
 
+import java.sql.Types;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,7 @@ public class MediaSearchQueryBuilder {
                 if (filter.getAliasIndex() == 0 && i > 0) {
                     filter.setAliasIndex(i);
                 }
+                addParameters(filter);
             }
             searchTemplate.add("joinTablesAndColumns", conceptFilters);
             countTemplate.add("joinTablesAndColumns", conceptFilters);
@@ -54,8 +57,12 @@ public class MediaSearchQueryBuilder {
         addParameter("imageConcepts", getConceptNames(request.getImageConcepts()));
         addParameter("fromDate", request.getFromDate());
         addParameter("toDate", request.getToDate());
-        addParameter("subjectName", request.getSubjectName());
-        addParameter("subjectNameTokens", request.getSubjectNameTokens());
+        if (request.getSubjectName() != null) {
+            List<String> subjectNameTokens = request.getSubjectNameTokens();
+            for (int index = 0; index < subjectNameTokens.size(); index++) {
+                addParameter("subjectNameToken_" + index, containing(subjectNameTokens.get(index)));
+            }
+        }
 
         List<AddressRequest> addressRequests = request.getAddresses();
         for (int index = 0; index < addressRequests.size(); index++) {
@@ -68,6 +75,40 @@ public class MediaSearchQueryBuilder {
             addParameter("syncConceptName_" + index, syncValue.getSyncConceptName());
             addParameter("syncConceptValues_" + index, syncValue.getSyncConceptValues());
         }
+    }
+
+    private void addParameters(ConceptFilterSearch filter) {
+        int aliasIndex = filter.getAliasIndex();
+        if (!filter.isExactSearch()) {
+            // the template skips nulls when it numbers the values
+            List<String> values = nonNullValues(filter);
+            for (int index = 0; index < values.size(); index++) {
+                addConceptParameter("conceptText_" + aliasIndex + "_" + index, containing(values.get(index)));
+            }
+        } else if (!CollectionUtils.isEmpty(filter.getColumnValues())) {
+            List<String> values = nonNullValues(filter);
+            addConceptParameter("conceptValues_" + aliasIndex, values.isEmpty() ? List.of("") : values);
+        } else {
+            addConceptParameter("conceptFrom_" + aliasIndex, Objects.requireNonNullElse(filter.getFrom(), ""));
+            addConceptParameter("conceptTo_" + aliasIndex, Objects.requireNonNullElse(filter.getTo(), ""));
+        }
+    }
+
+    /**
+     * Types.OTHER lets Postgres read the value as the type of the column it is compared with. A value bound as a
+     * string cannot be compared with a number or date column.
+     */
+    private void addConceptParameter(String key, Object value) {
+        parameters.put(key, new SqlParameterValue(Types.OTHER, value));
+    }
+
+    private static List<String> nonNullValues(ConceptFilterSearch filter) {
+        if (filter.getColumnValues() == null) return Collections.emptyList();
+        return filter.getColumnValues().stream().filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    private static String containing(String text) {
+        return "%" + text + "%";
     }
 
     private List<String> getConceptNames(List<ConceptDTO> imageConcepts) {
