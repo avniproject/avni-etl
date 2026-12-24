@@ -5,10 +5,12 @@ import org.avniproject.etl.domain.OrgIdentityContextHolder;
 import org.avniproject.etl.domain.metadata.ColumnMetadata;
 import org.avniproject.etl.dto.AddressRequest;
 import org.avniproject.etl.dto.ConceptDTO;
+import org.avniproject.etl.dto.ConceptFilterSearch;
 import org.avniproject.etl.dto.MediaSearchRequest;
 import org.avniproject.etl.dto.SyncValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.SqlParameterValue;
 
 import java.util.*;
 
@@ -116,5 +118,82 @@ public class MediaSearchQueryBuilderTest {
         Query query = new MediaSearchQueryBuilder().withMediaSearchRequest(mediaSearchRequest).build();
         assertThat(query.sql(), containsString("and media.concept_name in (:imageConcepts)"));
         assertThat(query.parameters(), hasEntry("imageConcepts", imageConceptsStringList));
+    }
+
+    private static final String QUOTED = "x' OR '1'='1";
+
+    @Test
+    public void subjectNameWordsAreParameters() {
+        MediaSearchRequest request = new MediaSearchRequest();
+        request.setSubjectName("Asha O'Brien");
+
+        for (Query query : bothQueries(new MediaSearchQueryBuilder().withMediaSearchRequest(request))) {
+            assertThat(query.sql(), not(containsString("Brien")));
+            assertThat(query.sql(), containsString("media.subject_last_name ilike :subjectNameToken_1"));
+            assertThat(query.parameters(), hasEntry("subjectNameToken_0", "%Asha%"));
+            assertThat(query.parameters(), hasEntry("subjectNameToken_1", "%O'Brien%"));
+        }
+    }
+
+    @Test
+    public void textFilterValuesAreParameters() {
+        for (Query query : bothQueries(withFilters(textFilter("notes", "red", QUOTED)))) {
+            assertThat(query.sql(), not(containsString("x'")));
+            assertThat(query.sql(), containsString("ILIKE :conceptText_0_0"));
+            assertThat(query.sql(), containsString("ILIKE :conceptText_0_1"));
+            assertThat(boundValue(query, "conceptText_0_0"), is("%red%"));
+            assertThat(boundValue(query, "conceptText_0_1"), is("%" + QUOTED + "%"));
+        }
+    }
+
+    @Test
+    public void codedFilterValuesAreParameters() {
+        for (Query query : bothQueries(withFilters(codedFilter("colour", "red", QUOTED)))) {
+            assertThat(query.sql(), not(containsString("x'")));
+            assertThat(query.sql(), containsString("IN (:conceptValues_0)"));
+            assertThat(boundValue(query, "conceptValues_0"), is(List.of("red", QUOTED)));
+        }
+    }
+
+    @Test
+    public void rangeEndsAreParameters() {
+        for (Query query : bothQueries(withFilters(rangeFilter("weight", null, QUOTED)))) {
+            assertThat(query.sql(), not(containsString("x'")));
+            assertThat(query.sql(), containsString("BETWEEN :conceptFrom_0 AND :conceptTo_0"));
+            assertThat(boundValue(query, "conceptFrom_0"), is(""));
+            assertThat(boundValue(query, "conceptTo_0"), is(QUOTED));
+        }
+    }
+
+    @Test
+    public void filtersOnTheSameTableHaveTheirOwnParameters() {
+        for (Query query : bothQueries(withFilters(textFilter("notes", "red"), textFilter("remarks", "blue")))) {
+            assertThat(boundValue(query, "conceptText_0_0"), is("%red%"));
+            assertThat(boundValue(query, "conceptText_1_0"), is("%blue%"));
+        }
+    }
+
+    private static List<Query> bothQueries(MediaSearchQueryBuilder builder) {
+        return List.of(builder.build(), builder.buildCountQuery());
+    }
+
+    private static MediaSearchQueryBuilder withFilters(ConceptFilterSearch... filters) {
+        return new MediaSearchQueryBuilder().withSearchConceptFilters(Arrays.asList(filters));
+    }
+
+    private static ConceptFilterSearch textFilter(String column, String... values) {
+        return new ConceptFilterSearch("visit", column, Arrays.asList(values), null, null, false, false);
+    }
+
+    private static ConceptFilterSearch codedFilter(String column, String... values) {
+        return new ConceptFilterSearch("visit", column, Arrays.asList(values), null, null, false, true);
+    }
+
+    private static ConceptFilterSearch rangeFilter(String column, String from, String to) {
+        return new ConceptFilterSearch("visit", column, null, from, to, false, true);
+    }
+
+    private static Object boundValue(Query query, String name) {
+        return ((SqlParameterValue) query.parameters().get(name)).getValue();
     }
 }

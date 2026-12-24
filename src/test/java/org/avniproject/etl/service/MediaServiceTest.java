@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class MediaServiceTest {
@@ -130,5 +131,15 @@ class MediaServiceTest {
         ArgumentCaptor<Page> pageCaptor = ArgumentCaptor.forClass(Page.class);
         verify(mediaTableRepository).getImageData(any(), pageCaptor.capture());
         assertEquals(1001, pageCaptor.getValue().limit());
+    }
+
+    @Test
+    void refusesAnUnknownAddressLevelBeforeSearching() {
+        when(addressRepository.doAllAddressLevelTypeNamesExist(any())).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> mediaService.search(new MediaSearchRequest(), new Page(0, 10)));
+        assertThrows(IllegalArgumentException.class, () -> mediaService.createDownloadRequest(downloadRequest(), "token-123", null));
+
+        verifyNoInteractions(mediaTableRepository);
     }
 }

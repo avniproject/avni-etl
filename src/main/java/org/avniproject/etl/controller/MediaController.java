@@ -50,7 +50,7 @@ public class MediaController {
             return ResponseEntity.ok(mediaService.search(modifiedRequest, new Page(page, size)));
         } catch (Exception exception) {
             log.warn("Error processing request: ", exception);
-            return ResponseEntity.badRequest().body(exception.getMessage());
+            return ResponseEntity.badRequest().body("Could not search media");
         }
     }
 
@@ -69,7 +69,7 @@ public class MediaController {
             return ResponseEntity.badRequest().body("NoMedia");
         } catch (Exception exception) {
             log.error("Error reading object: ", exception);
-            return ResponseEntity.internalServerError().body(exception.getMessage());
+            return ResponseEntity.internalServerError().body("Could not request the download");
         }
     }
 }

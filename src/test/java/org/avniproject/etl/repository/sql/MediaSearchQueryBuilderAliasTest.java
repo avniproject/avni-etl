@@ -52,7 +52,7 @@ public class MediaSearchQueryBuilderAliasTest {
         assertThat("Should reference dispatch_dispatch_receipt_4 in ILIKE condition", sql, containsString("dispatch_dispatch_receipt_4.\"Dispatch Status Id\" ILIKE"));
         assertThat("Should NOT reference dispatch_dispatch_receipt_0 in ILIKE condition", sql, not(containsString("dispatch_dispatch_receipt_0.\"Dispatch Status Id\" ILIKE")));
         
-        assertThat("Should contain the ILIKE pattern", sql, containsString("ILIKE '%as12as%'"));
+        assertThat("Should contain the ILIKE pattern", sql, containsString("ILIKE :conceptText_4_0"));
     }
 
     @Test
@@ -68,6 +68,6 @@ public class MediaSearchQueryBuilderAliasTest {
         
         assertThat("Should create test_table_0 alias", sql, containsString("test_table_0"));
         assertThat("Should reference test_table_0 in ILIKE condition", sql, containsString("test_table_0.\"test_column\" ILIKE"));
-        assertThat("Should contain the ILIKE pattern", sql, containsString("ILIKE '%test_value%'"));
+        assertThat("Should contain the ILIKE pattern", sql, containsString("ILIKE :conceptText_0_0"));
     }
 }

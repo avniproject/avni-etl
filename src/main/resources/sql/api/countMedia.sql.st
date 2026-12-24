@@ -7,14 +7,12 @@ FROM "<schemaName>".media media
            <if(joinTableAndColumn.exactSearch)>
              AND <joinTableAndColumn.tableName>_<joinTableAndColumn.aliasIndex>."<joinTableAndColumn.columnName>"
                <if(joinTableAndColumn.columnValues)>
-                 IN ('<joinTableAndColumn.columnValues:{columnValue | <columnValue>}; separator="', '">')
+                 IN (:conceptValues_<joinTableAndColumn.aliasIndex>)
                <else>
-                 <! BETWEEN <if(joinTableAndColumn.nonStringValue)>if <joinTableAndColumn.from> AND <joinTableAndColumn.to><else> else '<joinTableAndColumn.from>' AND '<joinTableAndColumn.to>'<endif> !>
-                 <! Below works because postgresql does an implicit type cast to numeric on passing strings for comparing with numeric. Revert to above approach after fixing (currently nonStringValue is always false despite setting boolean) if this causes issues later. !>
-                 BETWEEN '<joinTableAndColumn.from>' AND '<joinTableAndColumn.to>'
+                 BETWEEN :conceptFrom_<joinTableAndColumn.aliasIndex> AND :conceptTo_<joinTableAndColumn.aliasIndex>
                <endif>
            <else>
-             <joinTableAndColumn.columnValues:{columnValue | AND <joinTableAndColumn.tableName>_<joinTableAndColumn.aliasIndex>."<joinTableAndColumn.columnName>" ILIKE '%<columnValue>%'}; separator=" \nAND ">
+             <joinTableAndColumn.columnValues:{columnValue | AND <joinTableAndColumn.tableName>_<joinTableAndColumn.aliasIndex>."<joinTableAndColumn.columnName>" ILIKE :conceptText_<joinTableAndColumn.aliasIndex>_<i0>}; separator="\n">
            <endif>
           }; separator="\n">
          <endif>
@@ -24,7 +22,7 @@ where media.image_url is not null
     <if(request.fromDate)>                  and media.created_date_time >= :fromDate                   <endif>
     <if(request.toDate)>                    and media.created_date_time \<= :toDate                     <endif>
     <if(request.subjectName)>               and  (<request.subjectNameTokens : {subjectNameToken |
-                    (media.subject_first_name ilike '%<subjectNameToken>%' or media.subject_middle_name ilike '%<subjectNameToken>%' or media.subject_last_name ilike '%<subjectNameToken>%')
+                    (media.subject_first_name ilike :subjectNameToken_<i0> or media.subject_middle_name ilike :subjectNameToken_<i0> or media.subject_last_name ilike :subjectNameToken_<i0>)
                     }; separator="\n AND ">)
     <endif>
     <if(request.subjectTypeNames)>          and media.subject_type_name in (:subjectTypeNames)          <endif>
