@@ -103,6 +103,16 @@ class MediaServiceTest {
     }
 
     @Test
+    void refusesAnEmptyResultAndPostsNothing() {
+        when(mediaTableRepository.getImageData(any(), any(Page.class))).thenReturn(images(0));
+
+        assertThrows(NoMediaException.class, () -> mediaService.createDownloadRequest(downloadRequest(), "token-123", null));
+
+        verify(restTemplate, never()).postForLocation(anyString(), any());
+        verify(restTemplate, never()).postForLocation(any(URI.class), any());
+    }
+
+    @Test
     void postsWhenThereAreExactlyOneThousand() {
         when(mediaTableRepository.getImageData(any(), any(Page.class))).thenReturn(images(1000));
 

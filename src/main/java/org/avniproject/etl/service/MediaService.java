@@ -58,6 +58,9 @@ public class MediaService {
             if (imageData.size() > MAX_MEDIA_PER_DOWNLOAD) {
                 throw new TooManyMediaException();
             }
+            if (imageData.isEmpty()) {
+                throw new NoMediaException();
+            }
             DownloadRequest downloadRequest = new DownloadRequest(downloadAllMediaRequest.getUsername(),
                                                                 downloadAllMediaRequest.getDescription(),
                                                                 downloadAllMediaRequest.getAddressLevelTypes(),

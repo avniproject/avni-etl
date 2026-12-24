@@ -9,6 +9,7 @@ import org.avniproject.etl.dto.MediaSearchRequest;
 import org.avniproject.etl.repository.sql.Page;
 import org.avniproject.etl.security.AuthenticationFilter;
 import org.avniproject.etl.service.MediaService;
+import org.avniproject.etl.service.NoMediaException;
 import org.avniproject.etl.service.TooManyMediaException;
 import org.springframework.util.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -64,6 +65,8 @@ public class MediaController {
             return ResponseEntity.ok().body("");
         } catch (TooManyMediaException exception) {
             return ResponseEntity.badRequest().body("TooManyMedia");
+        } catch (NoMediaException exception) {
+            return ResponseEntity.badRequest().body("NoMedia");
         } catch (Exception exception) {
             log.error("Error reading object: ", exception);
             return ResponseEntity.internalServerError().body(exception.getMessage());
